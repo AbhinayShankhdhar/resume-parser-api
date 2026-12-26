@@ -1,11 +1,10 @@
 from io import BytesIO
 
 from fastapi import FastAPI, HTTPException, UploadFile
-from pydantic import ValidationError
 from pypdf import PdfReader
 from pypdf.errors import PyPdfError
 
-from app.extractor import extract_resume
+from app.extractor import AIUnavailableError, BadAIReplyError, extract_resume
 from app.schemas import Resume
 
 app = FastAPI(title="Resume Parser API")
@@ -35,8 +34,13 @@ def parse_resume(file: UploadFile) -> Resume:
 
     try:
         return extract_resume(text)
-    except ValidationError:
+    except BadAIReplyError:
         raise HTTPException(
             status_code=422,
             detail="Could not extract valid resume data from this PDF.",
+        )
+    except AIUnavailableError:
+        raise HTTPException(
+            status_code=503,
+            detail="The AI service is unavailable. Please try again later.",
         )
